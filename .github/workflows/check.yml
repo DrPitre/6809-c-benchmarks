@@ -197,6 +197,9 @@ jobs:
       - name: Run shared kr16 kernels with gcc6809 at O2
         if: always()
         run: python3 tools/run-kr16.py --compiler gcc6809 --optimization 2 --json reports/kr16-gcc6809-O2.json
+      - name: Run shared kr16 kernels with gcc6809 at Os
+        if: always()
+        run: python3 tools/run-kr16.py --compiler gcc6809 --optimization s --json reports/kr16-gcc6809-Os.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -270,7 +273,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
-          python3 tools/matrix.py reports build/site --expected-reports 21 \
+          python3 tools/matrix.py reports build/site --expected-reports 22 \
             --run-started-at "$started" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           cat build/site/matrix.md >> "$GITHUB_STEP_SUMMARY"

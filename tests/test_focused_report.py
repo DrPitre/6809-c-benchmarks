@@ -40,6 +40,21 @@ class FocusedReportTests(unittest.TestCase):
         self.assertFalse(by_label['LLVM -Oz']['frontier'])
         self.assertEqual(len(configurations(self.reports, optimized=False)), 1)
 
+    def test_gcc_size_configuration_enters_all_optimized_views(self):
+        reports = self.reports + [sample('GCC6809', '-O2', [40, 60], [60, 60]),
+                                  sample('GCC6809', '-Os', [30, 50], [70, 70])]
+        configs = configurations(reports)
+        summaries, eligible = summarize(configs)
+        by_label = {c['label']: c for c in summaries}
+        self.assertEqual(eligible, ['crc16', 'mix16'])
+        self.assertLess(by_label['GCC6809 -Os']['code_bytes_index'],
+                        by_label['GCC6809 -O2']['code_bytes_index'])
+        markdown, document = render_focused(reports)
+        self.assertIn('GCC6809 -Os', markdown)
+        for panel in document.split('role="tabpanel"')[1:]:
+            self.assertIn('GCC6809 -Os', panel)
+        self.assertEqual(len(configurations(reports, optimized=False)), 1)
+
     def test_common_eligibility_excludes_failed_test_from_every_score(self):
         reports = copy.deepcopy(self.reports)
         reports[0]['rows'][0].update(status='FAIL', code_bytes=999999)

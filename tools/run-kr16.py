@@ -58,8 +58,8 @@ def main():
     parser.add_argument('--optimization', choices=('0', '2', 's', 'z'), required=True)
     parser.add_argument('--json', type=Path, required=True)
     args = parser.parse_args()
-    if args.optimization in ('s', 'z') and args.compiler != 'llvm':
-        parser.error('size optimization modes are supported only for LLVM')
+    if (args.optimization == 's' and args.compiler not in ('llvm', 'gcc6809')) or (args.optimization == 'z' and args.compiler != 'llvm'):
+        parser.error('-Os is supported for LLVM/GCC6809; -Oz is supported only for LLVM')
     build = ROOT / ('build/kr16-' + args.compiler + '-O' + args.optimization)
     build.mkdir(parents=True, exist_ok=True)
     c3base = ROOT / 'build/sources/nitros9-languages/c3'
