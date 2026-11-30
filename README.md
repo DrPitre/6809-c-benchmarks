@@ -47,8 +47,8 @@ and LWTOOLS 4.24 are built from SHA-256-verified release archives. USIM is built
 [markrvmurray/usim](https://github.com/markrvmurray/usim) revision in
 `tools/usim-revision.txt`. The two CMOC and two C3 jobs each record shared kr16 results as well as
 the original-suite results. Together with four host reports, this produces
-twenty kernel/compatibility reports and one application report, including LLVM, vbcc, and gcc6809 at `-O0` and `-O2`,
-plus LLVM at `-Os` and `-Oz`. Host jobs also verify the kr16 algorithms.
+twenty-one kernel/compatibility reports and one application report, including LLVM, vbcc, and gcc6809 at `-O0` and `-O2`,
+plus LLVM at `-Os` and `-Oz` and GCC6809 at `-Os`. Host jobs also verify the kr16 algorithms.
 
 ## Comparison rules
 
@@ -75,7 +75,7 @@ are not bundled.
 
 The landing page has three focused views: **Smallest code**, **Fewest
 instructions**, and **Size versus execution**. Each ranks compiler-and-flags
-configurations together, including LLVM `-O2`, `-Os`, and `-Oz`. Optimized
+configurations together, including LLVM `-O2`, `-Os`, and `-Oz`, and GCC6809 `-O2` and `-Os`. Optimized
 configurations are shown first; per-test assembly links, unoptimized builds,
 versions, and historical runs are collapsed. Full on/off tables, compatibility
 checks, and detailed methodology remain on `details.html`, with a complete
@@ -373,6 +373,7 @@ sh tools/build-gcc6809.sh
 sh tools/build-cmoc.sh  # supplies the common USIM simulator
 python3 tools/run-kr16.py --compiler gcc6809 --optimization 0 --json build/reports/kr16-gcc6809-O0.json
 python3 tools/run-kr16.py --compiler gcc6809 --optimization 2 --json build/reports/kr16-gcc6809-O2.json
+python3 tools/run-kr16.py --compiler gcc6809 --optimization s --json build/reports/kr16-gcc6809-Os.json
 python3 tools/matrix.py build/reports build/site
 ```
 
@@ -388,7 +389,7 @@ that it did not create and asks for an empty source destination.
 Only the C frontend, plain 6809 binutils, newlib, and libgcc are needed. The
 build disables multilib; no 6309 or 63F09 results enter this comparison. Each
 unchanged kr16 translation unit is compiled separately with `-m6809 -std=gnu89
--fno-pie -fno-lto` and `-O0` or `-O2`. Arguments are passed on the stack and
+-fno-pie -fno-lto` and `-O0`, `-O2`, or `-Os`. Arguments are passed on the stack and
 16-bit results return in D. The common harness already supplies that stack
 argument, so no extra ABI instructions are needed. A native Apple silicon
 macOS build of this pinned snapshot passed all 96 shared-suite checksum checks
@@ -404,7 +405,7 @@ accounting includes all loaded helpers and constants and subtracts the exact
 harness range from the GNU linker map. Generated assembly, maps, commands,
 source hashes, compiler versions, and per-seed instruction counts use the
 same report format as the other compilers. CI builds the GNU toolchain once
-and runs both optimization settings; incorrect or unbuildable results remain
+and runs all three optimization settings; incorrect or unbuildable results remain
 visible and never enter rankings. Reports containing gcc6809 use five columns;
 the preserved four-compiler reports retain their original comparison group.
 
