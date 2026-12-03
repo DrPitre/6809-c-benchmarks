@@ -321,14 +321,25 @@ def main():
         run([os9, 'attr', '-q', '-e', '-pe', '-pr', str(disk) + ',BENCH/CMDS/' + name])
         startup.extend(['echo POINTER' + config, name + ' >' + item['output_file'], 'echo POINTEREND'])
     probe = work / 'iotest'
-    run([str(llvm), '-mcpu=mc6809', '-O2', str(args.runtime_probe), '-o', str(probe)])
+    console_source = args.runtime_probe.with_name('test-os9-text-console.c')
+    harnesses = {}
+    for name, source, harness in (
+            ('iotest', args.runtime_probe, ROOT / 'benchmarks/os9-apps/llvm-runtime-disk.c'),
+            ('iotty', console_source, ROOT / 'benchmarks/os9-apps/llvm-runtime-console.c')):
+        obj = work / (name + '.o')
+        module = work / name
+        run([str(llvm), '-mcpu=mc6809', '-O2', '-Dmain=os9_test_main', '-c', str(source), '-o', str(obj)])
+        run([str(llvm), '-mcpu=mc6809', '-O2', str(harness), str(obj), '-o', str(module)])
+        harnesses[name] = {'source_sha256': digest(source), 'harness_sha256': digest(harness),
+                           **module_info(module, name)}
+        run([os9, 'copy', '-r', str(module), str(disk) + ',BENCH/CMDS/' + name])
+        run([os9, 'attr', '-q', '-e', '-pe', '-pr', str(disk) + ',BENCH/CMDS/' + name])
     report['runtime_probe'] = {'status': 'FAIL', 'source_sha256': digest(args.runtime_probe),
-                               **module_info(probe, 'iotest')}
-    run([os9, 'copy', '-r', str(probe), str(disk) + ',BENCH/CMDS/iotest'])
-    run([os9, 'attr', '-q', '-e', '-pe', '-pr', str(disk) + ',BENCH/CMDS/iotest'])
+                               **module_info(probe, 'iotest'), 'probes': harnesses}
     (work / 'rtin').write_bytes(b'one\rtwo\r')
     run([os9, 'copy', '-r', str(work / 'rtin'), str(disk) + ',BENCH/rtin'])
-    startup.extend(['echo RUNTIMEBEGIN', 'iotest stdin <rtin >rtout >>rterr', 'echo RUNTIMEEND'])
+    startup.extend(['echo RUNTIMEBEGIN', 'iotest <rtin >rtout >>rterr', 'echo RUNTIMEEND',
+                    'echo CONSOLEBEGIN', 'iotty', 'echo CONSOLEEND'])
     startup.append('echo APPDONE')
     (work / 'startup').write_bytes(('\r'.join(startup) + '\r').encode('ascii'))
     run([os9, 'copy', '-r', str(work / 'startup'), str(disk) + ',startup'])
@@ -372,7 +383,14 @@ def main():
         raw = destination.read_bytes() if destination.exists() else b''
         report['runtime_probe'][name] = raw.decode('ascii', errors='replace')
     runtime_console = normalize(log.read_bytes().replace(b'\0', b'')).split(b'RUNTIMEBEGIN\n', 1)[-1].split(b'RUNTIMEEND\n', 1)[0]
-    if ready and not re.search(rb'(?i)(error\s*#|WHAT\?|UEMACS SCRIPT EXHAUSTED)', runtime_console) and report['runtime_probe']['rtout'] == 'OS9TEXT PASS\r' and report['runtime_probe']['rterr'] == 'OS9TEXT STDERR\r':
+    console_probe = log.read_bytes().replace(b'\0', b'').split(b'CONSOLEBEGIN\r', 1)[-1].split(b'CONSOLEEND', 1)[0]
+    console_expected = (b'LINEONE\rLINETWO\rLINETHREE\r', b'CONSOLE STDERR\r',
+                        b'CONSOLE RAW\nCONSOLE BINARY\n', b'OS9CONSOLE PASS\r')
+    console_ok = (all(text in console_probe for text in console_expected)
+                  and not re.search(rb'(?i)(error\s*#|WHAT\?)', console_probe))
+    report['runtime_probe']['console'] = console_probe.decode('ascii', errors='replace')
+    report['runtime_probe']['console_status'] = 'PASS' if console_ok else 'FAIL'
+    if ready and console_ok and not re.search(rb'(?i)(error\s*#|WHAT\?|UEMACS SCRIPT EXHAUSTED)', runtime_console) and report['runtime_probe']['rtout'] == 'OS9TEXT PASS\r' and report['runtime_probe']['rterr'] == 'OS9TEXT STDERR\r':
         report['runtime_probe']['status'] = 'PASS'
     print('OS-9 text/binary runtime regression', report['runtime_probe']['status'], flush=True)
     console = normalize(log.read_bytes().replace(b'\0', b''))

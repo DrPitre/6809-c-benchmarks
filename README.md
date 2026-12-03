@@ -574,7 +574,10 @@ The runtime converts CR to C newline on input and C newline to CR on output
 for descriptor-backed text streams. Binary modes, raw POSIX reads/writes and
 memory/cookie streams retain every byte. A separate on-target runtime regression
 checks all 256 byte values, small buffers, line buffering, EOF, seeks, ungetc,
-fdopen, freopen and exact CR output on redirected stdin/stdout/stderr. CI runs
+fdopen, freopen and exact CR output on redirected stdin/stdout/stderr. Both
+upstream disk and console probes run unchanged, with separate completion
+harnesses. The console probe checks raw LF and binary LF bytes separately
+from CR-delimited text. CI runs
 this regression and the O2 application cases with `fast-bufio=true`, then
 rebuilds the default library before the complete comparison. Runtime source,
 options and library digest are recorded in `build/llvm/OS9-RUNTIME.json` and
