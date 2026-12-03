@@ -570,9 +570,10 @@ picolibc. Building the overlay requires Git, CMake, Ninja, LWASM and Python pip.
 The existing C3 and CMOC library pins are unchanged; their distinct source
 revisions remain visible alongside LLVM's upstream provider pin.
 
-The runtime converts CR to C newline on input and C newline to CR on output
-for descriptor-backed text streams. Binary modes, raw POSIX reads/writes and
-memory/cookie streams retain every byte. A separate on-target runtime regression
+The OS-9 compiler uses the native CR value for C newline. Disk text and binary
+streams preserve their bytes; raw POSIX reads/writes and memory/cookie streams
+also retain every byte. Console tests distinguish native CR text from explicit
+physical LF in raw and binary output. A separate on-target runtime regression
 checks all 256 byte values, small buffers, line buffering, EOF, seeks, ungetc,
 fdopen, freopen and exact CR output on redirected stdin/stdout/stderr. Both
 upstream disk and console probes run unchanged, with separate completion

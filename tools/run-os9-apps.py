@@ -384,10 +384,13 @@ def main():
         report['runtime_probe'][name] = raw.decode('ascii', errors='replace')
     runtime_console = normalize(log.read_bytes().replace(b'\0', b'')).split(b'RUNTIMEBEGIN\n', 1)[-1].split(b'RUNTIMEEND\n', 1)[0]
     console_probe = log.read_bytes().replace(b'\0', b'').split(b'CONSOLEBEGIN\r', 1)[-1].split(b'CONSOLEEND', 1)[0]
-    console_expected = (b'LINEONE\rLINETWO\rLINETHREE\r', b'CONSOLE STDERR\r',
-                        b'CONSOLE RAW\nCONSOLE BINARY\n', b'OS9CONSOLE PASS\r')
-    console_ok = (all(text in console_probe for text in console_expected)
+    console_checker = args.runtime_probe.parents[2] / 'scripts/check-os9-console-bytes'
+    console_capture = work / 'runtime-console.bin'
+    console_capture.write_bytes(console_probe)
+    console_result = run(['python3', str(console_checker), str(console_capture)], check=False)
+    console_ok = (console_result.returncode == 0 and b'OS9CONSOLE PASS\r\n' in console_probe
                   and not re.search(rb'(?i)(error\s*#|WHAT\?)', console_probe))
+    report['runtime_probe']['console_checker_sha256'] = digest(console_checker)
     report['runtime_probe']['console'] = console_probe.decode('ascii', errors='replace')
     report['runtime_probe']['console_status'] = 'PASS' if console_ok else 'FAIL'
     if ready and console_ok and not re.search(rb'(?i)(error\s*#|WHAT\?|UEMACS SCRIPT EXHAUSTED)', runtime_console) and report['runtime_probe']['rtout'] == 'OS9TEXT PASS\r' and report['runtime_probe']['rterr'] == 'OS9TEXT STDERR\r':
