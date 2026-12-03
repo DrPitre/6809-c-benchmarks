@@ -8,7 +8,7 @@ extensions belong in separately labeled comparisons.
 ## Current status
 
 The shared **kr16** suite runs identical K&R-compatible sources under
-C3 (C-Cubed), CMOC, LLVM-MC6809 1.1.0-rc2, vbcc, and JKBert/gcc6809 on a bare-metal 6809 simulator. All five compilers are checked
+C3 (C-Cubed), CMOC, LLVM-MC6809 1.1.0, vbcc, and JKBert/gcc6809 on a bare-metal 6809 simulator. All five compilers are checked
 with optimization disabled and enabled. All twelve shared benchmarks must match independent
 reference results for four seeds before their sizes enter the comparison.
 
@@ -208,18 +208,23 @@ so this is a bare-metal benchmark function comparison, not an OS-9 runtime compa
 Only required compiler runtime archive members are linked. Ranked code size includes
 those helpers and excludes the common harness; complete size includes both.
 
-## LLVM-MC6809 1.1.0-rc2
+## LLVM-MC6809 1.1.0
 
-[Release 1.1.0-rc2](https://github.com/markrvmurray/llvm-mc6809/releases/tag/RELEASE_1.1.0_rc2)
-is a **prerelease**, published November 24, 2026. CI pins this exact candidate
-and its published SHA-256 archive checksums. The version banner records LLVM
-clang 24.0.0 and compiler revision
-`19fc4dc208bed7d29e31eeeac21edf177fec5fb6`.
+[Release 1.1.0](https://github.com/markrvmurray/llvm-mc6809/releases/tag/RELEASE_1.1.0)
+is the stable release published November 30, 2026. CI verifies its published
+SHA-256 archive checksums. The compiler banner records clang 24.0.0 and revision
+`89723b28b9a021f7e01b99227661848710368330`.
 
-The published RC1 results are preserved in `history/llvm-1.1.0-rc1/results.json`,
-with their original simulator provenance and workflow start time. The site
-links that historical report. RC2's release notes describe unchanged compiler
-code generation; the benchmark rerun checks its actual sizes and instructions.
+For OS-9 applications, the installer rebuilds the native OS-call provider from
+merged LLVM PR #8 and the matching picolibc layer from merged PR #3. It uses the
+upstream runtime CMake rules and their exact canonical nitros9-c-libs pin.
+`tools/llvm-os9-runtime.json` records all three source revisions separately.
+The compiler executable remains the verified 1.1.0 release binary. Bare-metal
+kernels use that release's bundled bare-metal libraries.
+
+The published RC1 results remain in `history/llvm-1.1.0-rc1/results.json`,
+with their original simulator provenance and workflow start time. Historical
+reports retain their original compiler and library identities.
 
 The preceding five-compiler results are preserved in
 `history/llvm-1.0/results.json`, with checksums, assembly, maps, source hashes,
@@ -553,11 +558,15 @@ both optimization levels, including 255/256/257-byte boundaries, short arrays,
 static storage and arithmetic from the one-past address. There is no known-failure
 allowance: every application and runtime regression must pass.
 
-The LLVM compiler remains the released RC2 binary. `tools/llvm-os9-runtime.json`
-pins the picolibc source fix; `tools/install-llvm.sh` rebuilds its default 6809
-integer OS-9 C library with Meson 1.11.2. Other bundled targets and variants
-remain the release libraries. Building this overlay requires Git, Ninja and
-Python pip in addition to the existing release installer prerequisites.
+The LLVM compiler is the released 1.1.0 binary. `tools/llvm-os9-runtime.json`
+pins the merged LLVM runtime, canonical OS-call source and picolibc revisions.
+`tools/install-llvm.sh` rebuilds the native OS-call archive and default 6809
+integer OS-9 C library with CMake and Meson 1.11.2. Other bundled targets and
+variants remain the release libraries. The OS-9 report records the source
+manifest and archive fingerprints for the native provider separately from
+picolibc. Building the overlay requires Git, CMake, Ninja, LWASM and Python pip.
+The existing C3 and CMOC library pins are unchanged; their distinct source
+revisions remain visible alongside LLVM's upstream provider pin.
 
 The runtime converts CR to C newline on input and C newline to CR on output
 for descriptor-backed text streams. Binary modes, raw POSIX reads/writes and

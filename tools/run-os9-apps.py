@@ -1,5 +1,6 @@
 """Build and execute a separate NitrOS-9 application suite on the real kernel."""
 from c3_library import library_metadata
+from llvm_runtime import verify_provider
 import argparse
 import hashlib
 import json
@@ -133,6 +134,7 @@ def main():
               'llvm_runtime': json.loads((ROOT / 'build/llvm/OS9-RUNTIME.json').read_text()),
               'rows': [], 'commands': []}
 
+    verify_provider(ROOT / 'build/llvm', report['llvm_runtime']['native_provider'])
     if digest(cmoc_library / 'libc.a') != report['cmoc_library']['library_sha256']:
         raise ValueError('CMOC OS-9 library does not match its build manifest')
     if digest(toolbin / 'cmoc') != report['cmoc_library']['compiler_sha256']:
