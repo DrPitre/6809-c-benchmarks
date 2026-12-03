@@ -1,0 +1,9 @@
+{
+  "label": "LLVM-MC6809 1.1.0-rc2",
+  "description": "Published results before stable LLVM 1.1.0 and merged native OS-9 libraries",
+  "source_revision": "966fe0f453acba7b7ceca151330b95c93a95cfaa",
+  "workflow_run": 46408086006,
+  "run_started_at": "2026-11-30T11:18:25Z",
+  "source_url": "https://drpitre.github.io/6809-c-benchmarks/results.json",
+  "results_sha256": "8dcb7e4a31354acecfeaf75a19ee120dcd678271de82c9739ade3d8f9147010e"
+}

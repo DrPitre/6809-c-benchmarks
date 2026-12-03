@@ -29,7 +29,14 @@ def render_applications(reports):
     runtime = report.get('llvm_runtime')
     if runtime:
         link = runtime['url'].removesuffix('.git') + '/commit/' + runtime['revision']
-        chunks.append('<p>LLVM RC2 uses the OS-9 text runtime fix from <a href="' + esc(link) + '">picolibc ' + esc(runtime['revision'][:12]) + '</a>. The compiler remains the released RC2 binary.</p>')
+        provider = runtime.get('native_provider')
+        if provider:
+            provider_link = provider['url'].removesuffix('.git') + '/commit/' + provider['revision']
+            calls = provider['os_calls']
+            calls_link = calls['url'].removesuffix('.git') + '/commit/' + calls['revision']
+            chunks.append('<p>LLVM ' + esc(runtime['compiler_release']) + ' uses the merged native OS-call provider from <a href="' + esc(provider_link) + '">LLVM ' + esc(provider['revision'][:12]) + '</a>, generated from <a href="' + esc(calls_link) + '">nitros9-c-libs ' + esc(calls['revision'][:12]) + '</a>, with <a href="' + esc(link) + '">picolibc ' + esc(runtime['revision'][:12]) + '</a>. The compiler remains the verified release binary; OS-9 runtime libraries are rebuilt from these pinned sources.</p>')
+        else:
+            chunks.append('<p>LLVM RC2 uses the OS-9 text runtime fix from <a href="' + esc(link) + '">picolibc ' + esc(runtime['revision'][:12]) + '</a>. The compiler remains the released RC2 binary.</p>')
     if report.get('vbcc_compiler_patch'):
         chunks.append('<p>vbcc is rebuilt from the pinned preview with the <a href="https://github.com/DrPitre/6809-c-benchmarks/blob/main/patches/vbcc-array-offset/fix.patch">one-past array-offset fix</a>.</p>')
     if report.get('vbcc_os9_runtime'):

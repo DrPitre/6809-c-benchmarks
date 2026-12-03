@@ -34,6 +34,23 @@ class ApplicationReportTests(unittest.TestCase):
         self.assertIn('runtime regression: <strong>FAIL</strong>', page)
         self.assertNotIn('currently treats CR-delimited input as one line', page)
 
+    def test_merged_native_provider_is_distinct_from_picolibc(self):
+        runtime = {'url': 'https://github.com/markrvmurray/picolibc.git',
+                   'revision': 'a' * 40, 'compiler_release': '1.1.0',
+                   'native_provider': {
+                       'url': 'https://github.com/markrvmurray/llvm-mc6809.git',
+                       'revision': 'b' * 40,
+                       'os_calls': {'url': 'https://github.com/nitros9project/nitros9-c-libs.git',
+                                    'revision': 'c' * 40}}}
+        page = render_applications([{'suite': 'os9-apps', 'sources': {},
+                                     'rows': [], 'llvm_runtime': runtime}])
+        for url in ('picolibc/commit/' + 'a' * 40,
+                    'llvm-mc6809/commit/' + 'b' * 40,
+                    'nitros9-c-libs/commit/' + 'c' * 40):
+            self.assertIn(url, page)
+        self.assertIn('LLVM 1.1.0', page)
+        self.assertNotIn('RC2', page)
+
     def test_fixture_and_patch_links_use_the_run_revision(self):
         report = {'suite': 'os9-apps', 'sources': {}, 'rows': [], 'revision': 'a' * 40,
                   'vbcc_os9_runtime': {'patch_sha256': 'b' * 64}}

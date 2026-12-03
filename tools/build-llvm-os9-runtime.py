@@ -1,4 +1,4 @@
-"""Rebuild the pinned default 6809 OS-9 C library with the RC2 compiler."""
+"""Rebuild the pinned default 6809 OS-9 C library with the pinned release compiler."""
 import argparse
 import hashlib
 import json
@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from llvm_runtime import build_provider
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,8 +41,9 @@ def main():
     if revision != pin['revision'] or dirty:
         raise SystemExit('picolibc checkout must match the clean pinned revision')
     version = (prefix / 'VERSION').read_text().strip()
-    if '1.1.0-rc2' not in version:
-        raise SystemExit('This runtime overlay requires the pinned LLVM RC2 release')
+    if 'llvm-mc6809 ' + pin['compiler_release'] + ' ' not in version:
+        raise SystemExit('This runtime overlay requires the pinned LLVM release')
+    provider = build_provider(ROOT, prefix, pin, run)
 
     # Keep the build tool local; do not alter the host Python installation.
     modules = ROOT / 'build/meson-python'
@@ -66,16 +68,17 @@ def main():
          '--cross-file', source / 'scripts/cross-clang-mc6809-unknown-os9.txt',
          '--prefix=' + str(sysroot), '--libdir=lib', '--includedir=include', *options])
     run(['python3', '-m', 'mesonbuild.mesonmain', 'install', '-C', build, '--quiet'])
+    run(['bash', source / 'libos/os9/tests/run-errno-bindings.sh', ROOT / 'build/sources/llvm-os9-calls'])
     library = sysroot / 'lib/libc.a'
     selected = Path(subprocess.check_output([str(prefix / 'bin/mc6809-os9-clang'),
                                            '-print-file-name=libc.a'], text=True).strip())
     if selected.resolve() != library.resolve():
         raise SystemExit('Clang is not selecting the rebuilt OS-9 C library')
     metadata = {**pin, 'compiler_version': version, 'variant': 'mc6809 OS-9 integer',
-                'fast_bufio': args.fast_bufio, 'options': options, 'libc_sha256': digest(library),
+                'native_provider': provider, 'fast_bufio': args.fast_bufio, 'options': options, 'libc_sha256': digest(library),
                 'probe_source_sha256': digest(source / 'test/test-stdio/test-os9-text.c')}
     (prefix / 'OS9-RUNTIME.json').write_text(json.dumps(metadata, indent=2) + '\n')
-    print('Installed OS-9 text runtime fix from picolibc ' + revision[:12], flush=True)
+    print('Installed canonical OS-9 provider and picolibc ' + revision[:12], flush=True)
 
 
 if __name__ == '__main__':
