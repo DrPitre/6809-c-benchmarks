@@ -222,7 +222,9 @@ upstream runtime CMake rules and their exact canonical nitros9-c-libs pin.
 The compiler executable remains the verified 1.1.0 release binary. Bare-metal
 kernels use that release's bundled bare-metal libraries.
 
-The published RC1 results remain in `history/llvm-1.1.0-rc1/results.json`,
+The previous published RC2 results are preserved unchanged in
+`history/llvm-1.1.0-rc2/results.json`. The published RC1 results remain in
+`history/llvm-1.1.0-rc1/results.json`,
 with their original simulator provenance and workflow start time. Historical
 reports retain their original compiler and library identities.
 
