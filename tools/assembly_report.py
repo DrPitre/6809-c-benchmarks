@@ -74,9 +74,9 @@ def size_configurations(reports):
 
 
 def comparison_compilers(reports):
-    """Keep preserved reports at four columns; add GCC when its report exists."""
-    has_gcc = any(r.get("suite") == "kr16" and r["compiler"].upper() == "GCC6809" for r in reports)
-    return COMPILERS + (("GCC6809",) if has_gcc else ())
+    """Only add newer compilers to reports that measured them."""
+    present = {r['compiler'].upper() for r in reports if r.get('suite') == 'kr16'}
+    return COMPILERS + tuple(c for c in ('GCC6809', 'WCC') if c in present)
 
 
 def publish_assembly(reports, output):

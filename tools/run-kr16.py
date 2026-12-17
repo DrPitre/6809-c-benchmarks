@@ -54,7 +54,7 @@ def gnu_vasm_harness():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--compiler', choices=('c3', 'cmoc', 'llvm', 'vbcc', 'gcc6809'), required=True)
+    parser.add_argument('--compiler', choices=('c3', 'wcc', 'cmoc', 'llvm', 'vbcc', 'gcc6809'), required=True)
     parser.add_argument('--optimization', choices=('0', '2', 's', 'z'), required=True)
     parser.add_argument('--json', type=Path, required=True)
     args = parser.parse_args()
@@ -72,7 +72,7 @@ def main():
                                  for stage in ('exec', 'prep', 'comp', 'optx')) + os.pathsep + str(c3base / 'lwbackend') + os.pathsep + str(toolchain / 'bin') + os.pathsep + env['PATH']
     report = {'compiler': args.compiler.upper(), 'suite': 'kr16',
               'target': '6809 / USIM bare-metal', 'kind': 'runtime',
-              'flags': ('optimizer ' + ('off' if args.optimization == '0' else 'on')) if args.compiler == 'c3' else '-O' + args.optimization,
+              'flags': ('optimizer ' + ('off' if args.optimization == '0' else 'on')) if args.compiler in ('c3', 'wcc') else '-O' + args.optimization,
               'revision': env.get('GITHUB_SHA', 'local'), 'rows': [], 'commands': [],
               'cycles': None,
               'instruction_scope': 'Four calls including call/return, ABI shims, support functions and runtime helpers; excludes startup and output'}
@@ -92,13 +92,16 @@ def main():
 
     try:
         report.update(emulator_metadata(run(['usim', '--version'])))
-        if args.compiler == 'c3':
+        if args.compiler in ('c3', 'wcc'):
             revision = (ROOT / 'tools/c3-revision.txt').read_text().strip()
             actual = run(['git', '-C', str(c3base), 'rev-parse', 'HEAD']).strip()
             if actual != revision:
-                raise ValueError('C3 revision mismatch')
+                raise ValueError('nitros9-languages revision mismatch')
             report['toolchain_revision'] = revision
-            report['version'] = 'C3 ' + revision[:12]
+            report['version'] = report['compiler'] + ' ' + revision[:12]
+            if args.compiler == 'wcc':
+                wcc = c3base.parent / 'wildbits/wdk/wcc'
+                report['flags_detail'] = 'wcpp, wcc68 -m' + (', wco68' if args.optimization == '2' else '')
             report['c3_library'] = library_metadata(c3base,json.loads((ROOT/'tools/os9-app-sources.json').read_text())['c_libs']['revision'])
             libraries = ['-L' + str(c3base / 'lwbackend'), '-lc3', '-lc3lw']
         elif args.compiler == 'gcc6809':
@@ -122,10 +125,10 @@ def main():
             libraries = ['-L' + str(ROOT / 'build/vbcc/targets/6809-sim/lib'), '-lvc']
         elif args.compiler == 'llvm':
             report['version'] = run(['mc6809-clang', '--version']).splitlines()[0]
-            if 'llvm-mc6809 1.1.0 89723b28b9a021f7e01b99227661848710368330' not in report['version']:
+            if 'llvm-mc6809 SNAPSHOT-20261213 ee84e6754a9c3c091e472ad1bb4db208dabf3b5a' not in report['version']:
                 raise ValueError('Unexpected LLVM release version')
-            report['release'] = 'RELEASE_1.1.0'
-            report['release_url'] = 'https://github.com/markrvmurray/llvm-mc6809/releases/tag/RELEASE_1.1.0'
+            report['release'] = 'SNAPSHOT-20261213'
+            report['release_url'] = 'https://github.com/markrvmurray/llvm-mc6809/releases/tag/SNAPSHOT-20261213'
             report['abi_scratch_bytes'] = 24
             libraries = ['-L' + str(ROOT / 'build/llvm/lib/clang/24/lib/mc6809'), '-lclang_rt.builtins', '-L' + str(ROOT / 'build/llvm/lib/clang-runtimes/mc6809/lib'), '-lc']
         else:
@@ -170,7 +173,7 @@ def main():
             report['assembler_version'] = run(['lwasm', '--version']).strip()
             report['linker_version'] = run(['lwlink', '--version']).strip()
             harness = ['lwasm', '--format=obj', '-o', 'harness.o']
-            if args.compiler == 'cmoc':
+            if args.compiler in ('cmoc', 'wcc'):
                 harness.append('-DCMOC_ABI')
             run([*harness, str(ROOT / 'adapters/kr16-usim.asm')])
         for reference in REFERENCES:
@@ -190,13 +193,25 @@ def main():
                     source = ROOT / 'benchmarks/kr16' / relative
                     stem = source.stem
                     shutil.copyfile(source, build / source.name)
-                    if args.compiler == 'c3':
-                        # -a stops BEFORE optimization, and writes beside the source.
-                        run(['c3', stem + '.c', '-a'])
+                    if args.compiler in ('c3', 'wcc'):
                         assembly = stem + '.a'
+                        if args.compiler == 'wcc':
+                            # The host WDK uses the single-pass compiler and CMOC ABI.
+                            preprocessed = run([str(wcc / 'CPP/wcpp'), source.name])
+                            (build / (stem + '.i')).write_text(preprocessed)
+                            run([str(wcc / 'CC09/wcc68'), '-m', stem + '.i', '-o=' + assembly])
+                            optimizer = str(wcc / 'COpt/wco68')
+                        else:
+                            run(['c3', source.name, '-a'])
+                            optimizer = 'c3optx'
                         if args.optimization == '2':
-                            run(['c3optx', assembly, stem + '.opt.a'])
+                            run([optimizer, assembly, stem + '.opt.a'])
                             assembly = stem + '.opt.a'
+                            if args.compiler == 'wcc':
+                                # c3-as treats '$' as a hex prefix. Rename only wco68 local labels.
+                                raw = (build / assembly).read_text()
+                                assembly = stem + '.lw.a'
+                                (build / assembly).write_text(re.sub(r'\b_\$(\d+)\b', r'wccLocal\1', raw))
                         run(['c3-as', assembly, '-o=' + stem + '.o'])
                     elif args.compiler == 'vbcc':
                         run(['vbcchc12', '-cpu=6809', '-O=' + ('0' if args.optimization == '0' else '1023'),
@@ -211,7 +226,7 @@ def main():
                              '-O' + args.optimization, '-save-temps=obj', '-c', '-o', stem + '.o', stem + '.c'])
                     else:
                         run(['cmoc', '--usim', '-O' + args.optimization, '-i', '-c', '-o', stem + '.o', stem + '.c'])
-                    assembly_file = (stem + ('.opt.a' if args.optimization == '2' else '.a')) if args.compiler == 'c3' else stem + '.s'
+                    assembly_file = (stem + ('.opt.a' if args.optimization == '2' else '.a')) if args.compiler in ('c3', 'wcc') else stem + '.s'
                     row['assembly'][assembly_file] = (build / assembly_file).read_text()
                     objects.append(stem + '.o')
                 phase = 'linking'

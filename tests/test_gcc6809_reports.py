@@ -27,6 +27,22 @@ class GCC6809ReportsTests(unittest.TestCase):
                 for compiler, size in zip(('C3', 'CMOC', 'LLVM', 'VBCC', 'GCC6809'),
                                           (100, 110, 120, 130, 140))]
 
+    def test_wcc_extends_the_five_compiler_report(self):
+        reports = self.reports()
+        wcc = dict(reports[-1], compiler='WCC', flags='optimizer on',
+                   rows=[dict(reports[-1]['rows'][0], code_bytes=150,
+                              assembly={'crc16.opt.a': 'rts'})])
+        self.assertNotIn('WCC', comparison_compilers(reports))
+        reports.append(wcc)
+        markdown, document = render(reports)
+        self.assertIn('| GCC6809 | WCC |', markdown)
+        self.assertIn('6th place', document)
+        with tempfile.TemporaryDirectory() as directory:
+            publish_assembly(reports, directory)
+            page = (Path(directory) / assembly_url(wcc, wcc['rows'][0])).read_text()
+            self.assertIn('>WCC<small>', page)
+            self.assertIn('colspan="6"', page)
+
     def test_fifth_compiler_ranks_and_links_to_assembly(self):
         reports = self.reports()
         markdown, document = render(reports)

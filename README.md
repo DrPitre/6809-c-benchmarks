@@ -8,7 +8,7 @@ extensions belong in separately labeled comparisons.
 ## Current status
 
 The shared **kr16** suite runs identical K&R-compatible sources under
-C3 (C-Cubed), CMOC, LLVM-MC6809 1.1.0, vbcc, and JKBert/gcc6809 on a bare-metal 6809 simulator. All five compilers are checked
+C3 (C-Cubed), WCC, CMOC, LLVM-MC6809 SNAPSHOT-20261213, vbcc, and JKBert/gcc6809 on a bare-metal 6809 simulator. All six compilers are checked
 with optimization disabled and enabled. All twelve shared benchmarks must match independent
 reference results for four seeds before their sizes enter the comparison.
 
@@ -46,8 +46,8 @@ runs using host GCC/Clang and 6809 CMOC, each at `-O0` and `-O2`. CMOC 0.1.101
 and LWTOOLS 4.24 are built from SHA-256-verified release archives. USIM is built separately from the pinned
 [markrvmurray/usim](https://github.com/markrvmurray/usim) revision in
 `tools/usim-revision.txt`. The two CMOC and two C3 jobs each record shared kr16 results as well as
-the original-suite results. Together with four host reports, this produces
-twenty-one kernel/compatibility reports and one application report, including LLVM, vbcc, and gcc6809 at `-O0` and `-O2`,
+the original-suite results. Both C3 jobs also run WCC. Together with four host reports, this produces
+twenty-three kernel/compatibility reports and one application report, including LLVM, vbcc, and gcc6809 at `-O0` and `-O2`,
 plus LLVM at `-Os` and `-Oz` and GCC6809 at `-Os`. Host jobs also verify the kr16 algorithms.
 
 ## Comparison rules
@@ -208,19 +208,36 @@ so this is a bare-metal benchmark function comparison, not an OS-9 runtime compa
 Only required compiler runtime archive members are linked. Ranked code size includes
 those helpers and excludes the common harness; complete size includes both.
 
-## LLVM-MC6809 1.1.0
+## WCC from the Wild Development Kit
 
-[Release 1.1.0](https://github.com/markrvmurray/llvm-mc6809/releases/tag/RELEASE_1.1.0)
-is the stable release published November 30, 2026. CI verifies its published
-SHA-256 archive checksums. The compiler banner records clang 24.0.0 and revision
-`89723b28b9a021f7e01b99227661848710368330`.
+WCC and C3 share the nitros9-languages revision in `tools/c3-revision.txt`.
+After building C3, run the WDK host passes on the same bare-metal kernels.
+
+```sh
+make -C build/sources/nitros9-languages/wildbits/wdk host
+python3 tools/run-kr16.py --compiler wcc --optimization 0 --json build/reports/kr16-wcc-off.json
+python3 tools/run-kr16.py --compiler wcc --optimization 2 --json build/reports/kr16-wcc-on.json
+```
+
+The adapter runs `wcpp` and `wcc68 -m` with the CMOC stack calling convention.
+The optimized build adds `wco68`. The adapter preserves the original assembly
+and renames optimizer-generated `_$N` labels in the copy passed to `c3-as`.
+Both builds use C3's canonical integer helpers and the harness stack-check
+stub. WCC participates in kr16 only. The OS-9 application suite is unchanged.
+
+## LLVM-MC6809 SNAPSHOT-20261213
+
+[December 13 prerelease](https://github.com/markrvmurray/llvm-mc6809/releases/tag/SNAPSHOT-20261213)
+uses clang 24.0.0 at `ee84e6754a9c3c091e472ad1bb4db208dabf3b5a`.
+CI verifies the published SHA-256 archive checksums. The December 3 matrix
+with stable LLVM 1.1.0 is preserved in `history/llvm-1.1.0/results.json`.
 
 For OS-9 applications, the installer rebuilds the native OS-call provider from
 merged LLVM PR #8 and the matching picolibc layer from merged PR #3. It uses the
 upstream runtime CMake rules and their exact canonical nitros9-c-libs pin.
 `tools/llvm-os9-runtime.json` records all three source revisions separately.
-The compiler executable remains the verified 1.1.0 release binary. Bare-metal
-kernels use that release's bundled bare-metal libraries.
+The compiler executable remains the verified snapshot binary. Bare-metal
+kernels use the snapshot’s bundled bare-metal libraries.
 
 The previous published RC2 results are preserved unchanged in
 `history/llvm-1.1.0-rc2/results.json`. The published RC1 results remain in
@@ -268,7 +285,7 @@ minus the measured harness. It excludes BSS, metadata, and ELF headers.
 versus vbcc** section compares LLVM `-O2`, `-Os`, and `-Oz` with vbcc `-O=1023`
 (`vc -O2`). It includes normalized size rankings, total code plus helpers,
 per-test sizes and instruction counts, correctness, and four-way assembly
-comparisons. The detailed five-compiler on/off rankings retain LLVM `-O2` and
+comparisons. The detailed six-compiler on/off rankings retain LLVM `-O2` and
 `-O0`; size modes never replace those measurements. All three LLVM optimized
 configurations receive identical sources, ABI, libraries, and harnesses.
 Smaller-size optimization requests do not guarantee smaller final programs:
@@ -276,10 +293,10 @@ linked helper choices and backend decisions also contribute.
 
 ## Expanded shared test coverage
 
-The kr16 suite contains 12 tests, each run with four seeds on all five
-compilers at two optimization settings: **480 target checksum checks**.
-The two additional LLVM size modes add **96 target checksum checks**, for
-**576** across all recorded shared configurations.
+The kr16 suite contains 12 tests, each run with four seeds on all six
+compilers at two optimization settings for **576 target checksum checks**.
+LLVM `-Os` and `-Oz` and GCC6809 `-Os` add **144 target checksum checks**, for
+**720** across all recorded shared configurations.
 Host GCC/Clang also check the shared sources. The original three C89 tests
 remain a separate suite.
 
@@ -413,8 +430,7 @@ harness range from the GNU linker map. Generated assembly, maps, commands,
 source hashes, compiler versions, and per-seed instruction counts use the
 same report format as the other compilers. CI builds the GNU toolchain once
 and runs all three optimization settings; incorrect or unbuildable results remain
-visible and never enter rankings. Reports containing gcc6809 use five columns;
-the preserved four-compiler reports retain their original comparison group.
+visible and never enter rankings. The current report has six columns. Historical reports retain their original comparison groups.
 
 ### Overall code-size ranking
 
@@ -560,15 +576,15 @@ both optimization levels, including 255/256/257-byte boundaries, short arrays,
 static storage and arithmetic from the one-past address. There is no known-failure
 allowance: every application and runtime regression must pass.
 
-The LLVM compiler is the released 1.1.0 binary. `tools/llvm-os9-runtime.json`
+The LLVM compiler is the December 13 snapshot binary. `tools/llvm-os9-runtime.json`
 pins the merged LLVM runtime, canonical OS-call source and picolibc revisions.
 `tools/install-llvm.sh` rebuilds the native OS-call archive and default 6809
 integer OS-9 C library with CMake and Meson 1.11.2. Other bundled targets and
 variants remain the release libraries. The OS-9 report records the source
 manifest and archive fingerprints for the native provider separately from
 picolibc. Building the overlay requires Git, CMake, Ninja, LWASM and Python pip.
-The existing C3 and CMOC library pins are unchanged; their distinct source
-revisions remain visible alongside LLVM's upstream provider pin.
+C3 and CMOC share the library revision required by C3. The report lists this
+revision separately from LLVM's upstream provider pin.
 
 The OS-9 compiler uses the native CR value for C newline. Disk text and binary
 streams preserve their bytes; raw POSIX reads/writes and memory/cookie streams

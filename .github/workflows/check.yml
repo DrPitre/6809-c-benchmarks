@@ -84,6 +84,8 @@ jobs:
         run: sh tools/build-cmoc.sh
       - name: Build pinned C3 host tools and runtime
         run: sh tools/build-c3.sh
+      - name: Build WCC host tools from the same pinned checkout
+        run: make -C build/sources/nitros9-languages/wildbits/wdk host
       - name: Record C3 compatibility
         if: always()
         run: python3 tools/run-c3.py --optimizer ${{ matrix.optimizer }} --json reports/c3-${{ matrix.optimizer }}.json
@@ -93,6 +95,12 @@ jobs:
           level=0
           if [ "${{ matrix.optimizer }}" = on ]; then level=2; fi
           python3 tools/run-kr16.py --compiler c3 --optimization "$level" --json reports/kr16-c3-${{ matrix.optimizer }}.json
+      - name: Run shared kr16 kernels with WCC
+        if: always()
+        run: |
+          level=0
+          if [ "${{ matrix.optimizer }}" = on ]; then level=2; fi
+          python3 tools/run-kr16.py --compiler wcc --optimization "$level" --json reports/kr16-wcc-${{ matrix.optimizer }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -107,6 +115,7 @@ jobs:
             build/sources/nitros9-languages/c3/lwbackend/LIBC.json
             build/c3-${{ matrix.optimizer }}/
             build/kr16-c3-*/
+            build/kr16-wcc-*/
 
   llvm:
     runs-on: ubuntu-latest
@@ -120,7 +129,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y build-essential bison flex curl xz-utils git cmake ninja-build python3-pip
       - name: Build pinned simulator dependency
         run: sh tools/build-cmoc.sh
-      - name: Install pinned LLVM-MC6809 1.1.0
+      - name: Install pinned LLVM-MC6809 SNAPSHOT-20261213
         run: sh tools/install-llvm.sh
       - name: Run shared kr16 kernels with LLVM
         if: always()
@@ -273,7 +282,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
-          python3 tools/matrix.py reports build/site --expected-reports 22 \
+          python3 tools/matrix.py reports build/site --expected-reports 24 \
             --run-started-at "$started" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           cat build/site/matrix.md >> "$GITHUB_STEP_SUMMARY"

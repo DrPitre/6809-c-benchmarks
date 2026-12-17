@@ -1,21 +1,21 @@
 #!/bin/sh
-# Stable release published 2026-11-30; SHA-256 pinned for CI.
+# Prerelease published 2026-12-13; SHA-256 pinned for CI.
 set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
         platform=darwin-arm64
-        digest=c48343ca3eceef25b4dcd5a6c6dfc068a63fdeca2eea0c66d74024cd9c9b408e ;;
+        digest=63bc806c185df55135870936c1b43842427e97b044330432de96a679ec0469cc ;;
     Linux-x86_64)
         platform=linux-x86_64
-        digest=2c824414f968d72180fdbfd3cfa7f4afcf9f9c89d92bd9d70a853cd7187016d5 ;;
+        digest=383745feef3366018f89cffaf9055dabc59365c694e53fc26c2ce7664ae01b10 ;;
     *) echo "Supported release hosts: macOS arm64 and Linux x86_64" >&2; exit 1 ;;
 esac
-archive="mc6809-toolchain-1.1.0-$platform.tar.xz"
+archive="mc6809-toolchain-SNAPSHOT-20261213-$platform.tar.xz"
 mkdir -p "$root/build/downloads/llvm"
 cd "$root/build/downloads/llvm"
 if [ ! -f "$archive" ]; then
-    curl --fail --location --retry 3 "https://github.com/markrvmurray/llvm-mc6809/releases/download/RELEASE_1.1.0/$archive" -o "$archive"
+    curl --fail --location --retry 3 "https://github.com/markrvmurray/llvm-mc6809/releases/download/SNAPSHOT-20261213/$archive" -o "$archive"
 fi
 python3 - "$archive" "$digest" <<'PY'
 import hashlib, pathlib, sys

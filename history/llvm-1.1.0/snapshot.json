@@ -1,0 +1,9 @@
+{
+  "label": "LLVM-MC6809 1.1.0",
+  "description": "Published results before the December 13 LLVM snapshot and C3 update",
+  "source_revision": "543c704dfa064e6e43d9062a7da8004849dbb236",
+  "workflow_run": 47030667985,
+  "run_started_at": "2026-12-03T03:50:09Z",
+  "source_url": "https://drpitre.github.io/6809-c-benchmarks/results.json",
+  "results_sha256": "30ba3fed4269ac117917ce15322583f57377992858ba1ef45e0a89dde47a23f7"
+}

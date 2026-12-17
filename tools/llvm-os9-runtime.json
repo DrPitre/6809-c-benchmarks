@@ -3,7 +3,7 @@
   "revision": "97cc6bd733fb511b9ae6c411463fb04ca11d3ade",
   "base_revision": "35d2b8df1df960aba535ca5579b169a65f46dc72",
   "meson_version": "1.11.2",
-  "compiler_release": "1.1.0",
+  "compiler_release": "SNAPSHOT-20261213",
   "llvm_runtime": {
     "url": "https://github.com/markrvmurray/llvm-mc6809.git",
     "revision": "46fd2a4ef8e1731bcc3deebf6335779750847eda"
