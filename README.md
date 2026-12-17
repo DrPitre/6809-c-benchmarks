@@ -233,7 +233,7 @@ CI verifies the published SHA-256 archive checksums. The December 3 matrix
 with stable LLVM 1.1.0 is preserved in `history/llvm-1.1.0/results.json`.
 
 For OS-9 applications, the installer rebuilds the native OS-call provider from
-merged LLVM PR #8 and the matching picolibc layer from merged PR #3. It uses the
+the snapshot revision and the picolibc layer listed in its VERSION file. It uses the
 upstream runtime CMake rules and their exact canonical nitros9-c-libs pin.
 `tools/llvm-os9-runtime.json` records all three source revisions separately.
 The compiler executable remains the verified snapshot binary. Bare-metal
@@ -579,8 +579,9 @@ allowance: every application and runtime regression must pass.
 The LLVM compiler is the December 13 snapshot binary. `tools/llvm-os9-runtime.json`
 pins the merged LLVM runtime, canonical OS-call source and picolibc revisions.
 `tools/install-llvm.sh` rebuilds the native OS-call archive and default 6809
-integer OS-9 C library with CMake and Meson 1.11.2. Other bundled targets and
-variants remain the release libraries. The OS-9 report records the source
+integer OS-9 C library with CMake and Meson 1.11.2. Clang selects the `Os` directory
+at `-O2` and `-Os`, and `lib` at `-O0` and `-Oz`. The installer checks that
+all four modes select the rebuilt `libc.a` and `libos9.a`. The OS-9 report records the source
 manifest and archive fingerprints for the native provider separately from
 picolibc. Building the overlay requires Git, CMake, Ninja, LWASM and Python pip.
 C3 and CMOC share the library revision required by C3. The report lists this

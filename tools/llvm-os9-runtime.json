@@ -1,15 +1,15 @@
 {
   "url": "https://github.com/markrvmurray/picolibc.git",
-  "revision": "97cc6bd733fb511b9ae6c411463fb04ca11d3ade",
+  "revision": "0c20c401631fb1b4e93f7654623ff77054359aea",
   "base_revision": "35d2b8df1df960aba535ca5579b169a65f46dc72",
   "meson_version": "1.11.2",
   "compiler_release": "SNAPSHOT-20261213",
   "llvm_runtime": {
     "url": "https://github.com/markrvmurray/llvm-mc6809.git",
-    "revision": "46fd2a4ef8e1731bcc3deebf6335779750847eda"
+    "revision": "ee84e6754a9c3c091e472ad1bb4db208dabf3b5a"
   },
   "os_calls": {
     "url": "https://github.com/nitros9project/nitros9-c-libs.git",
-    "revision": "df76eb222bb39f422fd2165c3a1ab217c0c09e59"
+    "revision": "6e8da95792c4a6a560505c458f82ddee3adb6fde"
   }
 }

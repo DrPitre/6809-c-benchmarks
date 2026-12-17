@@ -70,12 +70,21 @@ def main():
     run(['python3', '-m', 'mesonbuild.mesonmain', 'install', '-C', build, '--quiet'])
     run(['bash', source / 'libos/os9/tests/run-errno-bindings.sh', ROOT / 'build/sources/llvm-os9-calls'])
     library = sysroot / 'lib/libc.a'
-    selected = Path(subprocess.check_output([str(prefix / 'bin/mc6809-os9-clang'),
-                                           '-print-file-name=libc.a'], text=True).strip())
-    if selected.resolve() != library.resolve():
-        raise SystemExit('Clang is not selecting the rebuilt OS-9 C library')
+    # The snapshot selects Os for -O2/-Os and lib for -O0/-Oz. Keep the
+    # fast-bufio probe and the normal application runs on their rebuilt archives.
+    compiler = prefix / 'bin/mc6809-os9-clang'
+    for name in ('libc.a', 'libos9.a'):
+        rebuilt = sysroot / 'lib' / name
+        shutil.copyfile(rebuilt, sysroot / 'Os' / name)
+        expected = digest(rebuilt)
+        for optimization in ('-O0', '-O2', '-Os', '-Oz'):
+            selected = subprocess.check_output(
+                [compiler, optimization, '-print-file-name=' + name], text=True).strip()
+            if digest(Path(selected)) != expected:
+                raise SystemExit(f'Clang {optimization} is not selecting the rebuilt {name}')
     metadata = {**pin, 'compiler_version': version, 'variant': 'mc6809 OS-9 integer',
                 'native_provider': provider, 'fast_bufio': args.fast_bufio, 'options': options, 'libc_sha256': digest(library),
+                'libos9_sha256': digest(sysroot / 'lib/libos9.a'),
                 'probe_source_sha256': digest(source / 'test/test-stdio/test-os9-text.c')}
     (prefix / 'OS9-RUNTIME.json').write_text(json.dumps(metadata, indent=2) + '\n')
     print('Installed canonical OS-9 provider and picolibc ' + revision[:12], flush=True)
